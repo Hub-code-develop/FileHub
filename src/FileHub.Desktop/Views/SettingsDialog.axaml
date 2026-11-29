@@ -154,6 +154,28 @@
                           Hint="{x:Static loc:Strings.SettingsDualPaneHint}">
               <ToggleSwitch IsChecked="{Binding DualPane, Mode=TwoWay}" />
             </c:SettingRow>
+
+            <!--
+              File associations. Registration is idempotent and cheap, so it is a button rather
+              than an install-time side effect: silently taking over .txt and .docx on first run
+              would be rude, and on Windows the default role can only be confirmed by the user.
+            -->
+            <TextBlock Text="{x:Static loc:Strings.SettingsAssociationSection}" Classes="groupHeader" />
+            <c:SettingRow Title="{x:Static loc:Strings.SettingsAssociationRegister}"
+                          Hint="{x:Static loc:Strings.SettingsAssociationRegisterHint}">
+              <Button Padding="14,5" Content="{x:Static loc:Strings.SettingsAssociationRegisterButton}"
+                      Command="{Binding RegisterAssociationCommand}" />
+            </c:SettingRow>
+            <c:SettingRow Title="{x:Static loc:Strings.SettingsAssociationDefault}"
+                          Hint="{x:Static loc:Strings.SettingsAssociationDefaultHint}">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Padding="14,5" Classes="accent"
+                        Content="{x:Static loc:Strings.SettingsAssociationDefaultButton}"
+                        Command="{Binding SetDefaultAssociationCommand}" />
+                <TextBlock Text="{Binding AssociationStatus}" FontSize="11" Opacity="0.65"
+                           MaxWidth="250" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </StackPanel>
+            </c:SettingRow>
           </StackPanel>
         </ScrollViewer>
 

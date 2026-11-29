@@ -296,7 +296,12 @@ public sealed class ShellViewModel : ViewModelBase
     /// Unified file-open dispatch: Office documents go to the built-in ribbon page, source files
     /// to Monaco, everything else to the OS default application.
     /// </summary>
-    public async Task OpenFileAsync(string path)
+    /// <param name="fromActivation">
+    /// True when the OS asked FileHub to open this file because FileHub is its registered handler.
+    /// Such a file must never be handed back to the shell: if FileHub is the default app for that
+    /// type, "open with the system default" would relaunch FileHub on the same file forever.
+    /// </param>
+    public async Task OpenFileAsync(string path, bool fromActivation = false)
     {
         // Entries inside an archive or on a server have no local file handle: materialize a
         // temporary copy so the Office page, Monaco and the OS handler all work unchanged.
@@ -312,7 +317,44 @@ public sealed class ShellViewModel : ViewModelBase
             await OpenCodeFileAsync(localPath);
             return;
         }
+        if (fromActivation)
+        {
+            // Reachable only when the user pointed a type FileHub cannot render at this app by
+            // hand (Finder's "Open With > Other", an Explorer association, xdg-mime).
+            await CreateUiServices().ShowInfoAsync(
+                Loc.T("OpenNoViewerTitle"),
+                Loc.F("OpenNoViewerBody", Path.GetFileName(localPath))).ConfigureAwait(true);
+            return;
+        }
         await Task.Run(() => Process.Start(new ProcessStartInfo(localPath) { UseShellExecute = true }));
+    }
+
+    /// <summary>
+    /// Opens a path handed over by the operating system: a folder becomes the active tab's
+    /// location, a document opens in the folder that contains it. Used by argv, macOS document
+    /// events and <c>filehub://</c> links alike.
+    /// </summary>
+    public async Task OpenExternalAsync(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        EnsureFirstTab();
+
+        if (Directory.Exists(path))
+        {
+            CloseWorkspacePage();
+            await ActiveTab.NavigateAsync(path).ConfigureAwait(true);
+            OpenTrace.Note($"opened folder: {path}");
+            return;
+        }
+
+        if (!File.Exists(path)) return;
+
+        var folder = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+            await ActiveTab.NavigateAsync(folder).ConfigureAwait(true);
+
+        await OpenFileAsync(path, fromActivation: true).ConfigureAwait(true);
+        OpenTrace.Note($"opened as {WorkspacePage}: {path}");
     }
 
     /// <summary>

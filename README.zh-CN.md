@@ -206,7 +206,13 @@ macOS 优先读系统语言偏好是故意的：从 Finder 启动的 GUI 应用�
   插件初始化抛异常只会被标记失败，不会带崩主程序。写法见 `docs/plugins.md`
 - **文件夹规则**：`watch-rules.json` 描述"匹配 X 的文件进入 Y 后，移动 / 复制 / 改名到 Z"，
   后台监视器通过同一套 VFS 执行
-- **命令行与链接**：`filehub <路径>` 直接打开该目录，`filehub://open?path=<url 编码>` 同理
+- **命令行与链接**：`filehub <路径>` 直接打开该目录，`filehub a.txt b.md` 两个都打开，
+  `filehub://open?path=<url 编码>` 同理；`--register` 写入文件关联，`--set-default` 再请求成为默认应用
+- **用 FileHub 打开**：应用声明了文本、代码与 Office 文档类型（清单见
+  `src/FileHub.Desktop/Assets/DocumentTypes.json`），所以「打开方式」里会出现 FileHub，
+  访达 / 资源管理器 / Linux 文件管理器都能把文档直接交给它。macOS 会把请求作为 Apple 事件送给
+  正在运行的窗口，由它用对应页面打开文件（编辑器、文档模式或所在文件夹）；Windows 与 Linux 走命令行
+  参数。开关在 设置 → 常规 → 文件关联，也可以执行 `filehub --register`
 - 多标签页，每个标签有独立的路径、历史、选中项与侧栏位置；标签可拖拽重排、中键关闭、复制，
   下次启动会恢复上次打开的目录；右键标签可关闭其他 / 关闭右侧标签
 - 多选、隐藏文件开关、浅色 / 深色 / 跟随系统主题、状态栏统计
@@ -314,6 +320,11 @@ CodeNet **arm64** SDK（10.0.400）把 `Microsoft.CSharp.CurrentVersion.targets`
 - 产物是 **framework-dependent**，需要先装 .NET 10 Runtime。这样可避免自带自包含 macOS
   CoreCLR 在 macOS 27 上触发 EXC_GUARD 启动失败。macOS 包只做 ad-hoc 签名（未公证），
   首次打开请右键 -> 打开。
+- macOS 的 `.app` 由 `packaging/macos/package.sh <publish 目录> <版本> <输出目录>` 生成：它同时
+  按关联清单写出 `Info.plist`（文档类型与 `filehub://` scheme），并拷入
+  `packaging/icon/AppIcon.icns`。图标目前是占位图：把 1024×1024 的 PNG 放到
+  `packaging/icon/AppIcon-1024.png`，再执行 `python3 packaging/icon/make_icon.py packaging/icon`
+  就能整体替换。
 - 发版说明由 `git log` 相对最近正式版 tag 自动生成；PR 构建仍由 `build.yml` 覆盖。
 
 ## 结构

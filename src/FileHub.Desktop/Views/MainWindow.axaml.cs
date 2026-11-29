@@ -81,6 +81,10 @@ public partial class MainWindow : Window
             if (_initialized) return;
             _initialized = true;
             await _shell.InitializeAsync();
+
+            // The shell can now accept documents. Anything the OS handed over during startup
+            // (macOS sends open-document events before the window exists) is flushed here.
+            ExternalOpen.MarkReady();
         };
     }
 

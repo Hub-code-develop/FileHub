@@ -39,7 +39,12 @@ public static class CodeLanguageService
         [".sol"] = "solidity", [".zig"] = "cpp",
         [".coffee"] = "coffee", [".pug"] = "pug", [".jade"] = "pug",
         [".twig"] = "twig", [".liquid"] = "liquid", [".st"] = "st",
-        [".vbnet"] = "vb", [".pyi"] = "python", [".ipynb"] = "json"
+        [".vbnet"] = "vb", [".pyi"] = "python", [".ipynb"] = "json",
+        // Plain text is part of the editor's job here: FileHub registers itself as a handler for
+        // public.plain-text, so double-clicking a .txt must land in Monaco rather than bounce back
+        // to the OS default application (which may be FileHub itself).
+        [".txt"] = "plaintext", [".text"] = "plaintext", [".log"] = "plaintext",
+        [".csv"] = "plaintext", [".tsv"] = "plaintext"
     };
 
     /// <summary>Extensions that should open in the code editor on double-click.</summary>

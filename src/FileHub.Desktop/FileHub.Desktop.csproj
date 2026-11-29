@@ -58,6 +58,9 @@
   -->
   <ItemGroup>
     <EmbeddedResource Include="Assets\version-ci.json" LogicalName="FileHub.Desktop.Assets.version-ci.json" />
+    <!-- File associations: the same file is read by Platform/DocumentAssociation.cs at runtime and
+         by packaging/macos/package.sh when it writes CFBundleDocumentTypes. -->
+    <EmbeddedResource Include="Assets\DocumentTypes.json" LogicalName="FileHub.Desktop.Assets.DocumentTypes.json" />
   </ItemGroup>
 
   <ItemGroup>

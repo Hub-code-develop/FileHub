@@ -274,8 +274,15 @@ FluentUI-CodeHub widgets used: `FANavigationView` (sidebar), `FABreadcrumbBar` (
   that throws is marked failed; the host keeps running. See `docs/plugins.md`
 - **Folder rules**: `watch-rules.json` describes "when a file matching X lands in Y, move / copy /
   rename it to Z", applied by a background watcher through the same VFS layer
-- **Command line and links**: `filehub <path>` opens that folder, and
-  `filehub://open?path=<url-encoded>` does the same from the OS
+- **Command line and links**: `filehub <path>` opens that folder, `filehub a.txt b.md` opens both,
+  and `filehub://open?path=<url-encoded>` does the same from the OS. `--register` writes the file
+  associations, `--set-default` also asks to become the default handler
+- **Open with FileHub**: the bundle declares text, source code and Office documents (see
+  `src/FileHub.Desktop/Assets/DocumentTypes.json`), so "Open with" lists FileHub and
+  Finder / Explorer / a Linux file manager can hand a document straight to it. macOS delivers the
+  request as an Apple event to the running window, which then opens the file in the matching page —
+  editor, document mode, or the containing folder. Windows and Linux pass the path on the command
+  line. Turn it on in Settings → General → File associations, or run `filehub --register`
 - Multiple tabs, each with its own path, history, selection and sidebar location. Tabs can be
   reordered by dragging, closed with the middle mouse button, duplicated, and the open folders
   are restored on the next launch. Right-click a tab for close-other / close-to-the-right
@@ -395,6 +402,11 @@ All three call the shared `build-artifacts.yml` reusable workflow, which builds 
 - Packages are **framework-dependent**: install the .NET 10 Runtime first. This avoids shipping
   a self-contained macOS CoreCLR that would hit the macOS 27 EXC_GUARD launch failure. macOS
   builds are ad-hoc signed (not notarized); on first launch use right-click -> Open.
+- The macOS bundle is built by `packaging/macos/package.sh <publish-dir> <version> <out-dir>`,
+  which also writes `Info.plist` from the association manifest (document types, the
+  `filehub://` scheme) and copies `packaging/icon/AppIcon.icns`. The icon is a placeholder:
+  drop a 1024×1024 PNG at `packaging/icon/AppIcon-1024.png` and run
+  `python3 packaging/icon/make_icon.py packaging/icon` to replace it everywhere.
 - Release notes are generated from `git log` against the latest stable tag; PR builds remain
   covered by `build.yml`.
 
@@ -410,6 +422,7 @@ FileHub/
 ├── licenses/Monaco/       monaco-editor LICENSE + ThirdPartyNotices.txt (MIT)
 ├── LICENSE                MIT
 ├── build.sh               build script with resource guards
+├── packaging/             macOS .app builder (package.sh, generated Info.plist) + icon source
 ├── README.md              this file (English, primary)
 ├── README.zh-CN.md        Chinese README
 └── src/

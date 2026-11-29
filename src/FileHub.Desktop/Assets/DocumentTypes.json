@@ -1,0 +1,56 @@
+{
+  "$comment": "Single source of truth for file associations. Read at runtime by Platform/DocumentAssociation.cs (register + set default) and at packaging time by packaging/macos/package.sh (CFBundleDocumentTypes). Only list types FileHub can actually render in-process: a type delegated back to the OS while FileHub is its handler would reopen FileHub forever.",
+  "urlScheme": "filehub",
+  "types": [
+    {
+      "name": "Text and markup",
+      "role": "Editor",
+      "rank": "Alternate",
+      "extensions": [".txt", ".log", ".csv", ".tsv", ".md", ".markdown", ".json", ".jsonc", ".xml", ".yaml", ".yml", ".ini", ".toml", ".cfg", ".conf"],
+      "utis": ["public.plain-text", "public.comma-separated-values-text", "public.json", "public.xml", "net.daringfireball.markdown"],
+      "mimes": ["text/plain", "text/csv", "text/tab-separated-values", "text/markdown", "application/json", "application/xml", "application/x-yaml"]
+    },
+    {
+      "name": "Source code",
+      "role": "Editor",
+      "rank": "Alternate",
+      "extensions": [".cs", ".csx", ".fs", ".vb", ".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".go", ".rs", ".c", ".h", ".cpp", ".cc", ".hpp", ".m", ".mm", ".swift", ".php", ".rb", ".sh", ".bash", ".zsh", ".fish", ".ps1", ".bat", ".cmd", ".lua", ".sql", ".html", ".htm", ".css", ".scss", ".less", ".vue", ".svelte", ".dart", ".r", ".pl", ".scala", ".clj", ".ex", ".exs", ".sol", ".zig", ".graphql", ".proto", ".tf", ".hcl"],
+      "utis": ["public.source-code", "public.script", "public.shell-script", "public.c-source", "public.c-plus-plus-source", "public.objective-c-source", "public.python-script", "public.ruby-script", "public.php-script", "public.html", "public.css"],
+      "mimes": ["text/x-c", "text/x-c++", "text/x-csharp", "text/x-java", "text/x-python", "text/javascript", "text/x-typescript", "text/x-shellscript", "text/x-ruby", "text/x-php", "text/x-go", "text/x-rust", "text/x-kotlin", "text/x-swift", "text/html", "text/css", "application/x-sh"]
+    },
+    {
+      "name": "Office document",
+      "role": "Editor",
+      "rank": "Alternate",
+      "extensions": [".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm"],
+      "utis": ["org.openxmlformats.wordprocessingml.document", "org.openxmlformats.spreadsheetml.sheet", "org.openxmlformats.presentationml.presentation"],
+      "mimes": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]
+    }
+  ],
+  "importedUtis": [
+    {
+      "identifier": "net.daringfireball.markdown",
+      "description": "Markdown document",
+      "conformsTo": ["public.plain-text"],
+      "extensions": ["md", "markdown", "mdx"]
+    },
+    {
+      "identifier": "org.openxmlformats.wordprocessingml.document",
+      "description": "Office Open XML word processing document",
+      "conformsTo": ["public.data", "public.content"],
+      "extensions": ["docx", "docm"]
+    },
+    {
+      "identifier": "org.openxmlformats.spreadsheetml.sheet",
+      "description": "Office Open XML spreadsheet",
+      "conformsTo": ["public.data", "public.content"],
+      "extensions": ["xlsx", "xlsm"]
+    },
+    {
+      "identifier": "org.openxmlformats.presentationml.presentation",
+      "description": "Office Open XML presentation",
+      "conformsTo": ["public.data", "public.content"],
+      "extensions": ["pptx", "pptm"]
+    }
+  ]
+}

@@ -1,6 +1,9 @@
+using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Input;
+using FileHub.Desktop.Platform;
 using FileHub.Desktop.Services;
 
 namespace FileHub.Desktop.ViewModels;
@@ -39,6 +42,14 @@ public sealed class SettingsViewModel : ViewModelBase
         OpenLicenseCommand = new RelayCommand(_ => OpenLocalFile("LICENSE"));
         OpenProjectCommand = new RelayCommand(_ => OpenUrl("https://github.com/Hub-code-develop/FileHub"));
         ResetCommand = new RelayCommand(_ => ResetToDefaults());
+
+        // Association calls touch the registry / LaunchServices / xdg-mime, so they run off the
+        // UI thread; AsyncRelayCommand also stops a double click from queueing two of them.
+        RegisterAssociationCommand = new AsyncRelayCommand(_ => RunAssociationAsync(setDefault: false));
+        SetDefaultAssociationCommand = new AsyncRelayCommand(_ => RunAssociationAsync(setDefault: true));
+        _associationStatus = DocumentAssociation.IsDefault
+            ? Loc.T("SettingsAssociationIsDefault")
+            : Loc.T("SettingsAssociationNotDefault");
     }
 
     private MainViewModel Tab => _shell.ActiveTab;
@@ -59,6 +70,50 @@ public sealed class SettingsViewModel : ViewModelBase
     public ICommand OpenLicenseCommand { get; }
     public ICommand OpenProjectCommand { get; }
     public ICommand ResetCommand { get; }
+    public ICommand RegisterAssociationCommand { get; }
+    public ICommand SetDefaultAssociationCommand { get; }
+
+    private string _associationStatus;
+
+    /// <summary>Outcome of the last association call, kept in sync with the real OS state.</summary>
+    public string AssociationStatus
+    {
+        get => _associationStatus;
+        private set => Set(ref _associationStatus, value);
+    }
+
+    private async Task RunAssociationAsync(bool setDefault)
+    {
+        var outcome = await Task.Run(() =>
+            setDefault ? DocumentAssociation.SetAsDefault() : DocumentAssociation.Register()).ConfigureAwait(true);
+
+        if (!outcome.Success)
+        {
+            AssociationStatus = Loc.F("SettingsAssociationFailed", outcome.Detail);
+            return;
+        }
+
+        if (!setDefault)
+        {
+            AssociationStatus = Loc.T("SettingsAssociationRegistered");
+            return;
+        }
+
+        // Windows and macOS both keep the last word: Windows protects UserChoice with a per-user
+        // hash, macOS silently drops programmatic handler changes since Sonoma. Say so instead of
+        // pretending the app is already the handler.
+        if (outcome.NeedsUserAction)
+        {
+            AssociationStatus = OperatingSystem.IsWindows()
+                ? Loc.T("SettingsAssociationNeedSettings")
+                : Loc.T("SettingsAssociationMacConfirm");
+            return;
+        }
+
+        AssociationStatus = DocumentAssociation.IsDefault
+            ? Loc.T("SettingsAssociationIsDefault")
+            : Loc.T("SettingsAssociationRegistered");
+    }
 
     // ---------------------------------------------------------------- general
 
