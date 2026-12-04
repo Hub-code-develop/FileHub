@@ -185,6 +185,24 @@ public sealed class MonacoAssetServer : IDisposable
         minimap: { enabled: true }, scrollBeyondLastLine: false,
         renderLineHighlight: 'line', roundedSelection: false
       });
+
+      // Registered once for the editor, not per file: doing it inside openFile stacked a new
+      // listener on every document and turned each cursor move into N bridge messages.
+      editor.onDidChangeCursorPosition(function (e) {
+        send({ type: 'cursor', line: e.position.lineNumber, column: e.position.column });
+      });
+
+      // Save has to be captured here. The WebView is a native view, so the key never bubbles up
+      // to Avalonia's KeyDown handler; Monaco leaves Ctrl/Cmd+S unbound by default, so without
+      // this the shortcut silently did nothing while the user was typing.
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 's') {
+          e.preventDefault();
+          e.stopPropagation();
+          send({ type: 'save' });
+        }
+      }, true);
+
       window.fileHub = {
         ready: true,
         dirty: false,
@@ -209,9 +227,6 @@ public sealed class MonacoAssetServer : IDisposable
               send({ type: 'dirty', dirty: true });
             }
           });
-          editor.onDidChangeCursorPosition(function (e) {
-            send({ type: 'cursor', line: e.position.lineNumber, column: e.position.column });
-          });
           editor.focus();
           send({ type: 'ready', language: cfg.language || 'plaintext' });
         },
@@ -229,7 +244,18 @@ public sealed class MonacoAssetServer : IDisposable
           monaco.editor.defineTheme('filehub-extension', theme);
           monaco.editor.setTheme('filehub-extension');
         },
-        useBuiltInTheme: function (kind) { monaco.editor.setTheme(kind); },
+        // Follows the app theme. The page background is painted too, otherwise the white body
+        // shows through for the first frames of a dark-theme navigation.
+        useBuiltInTheme: function (kind) {
+          monaco.editor.setTheme(kind);
+          var dark = kind === 'vs-dark' || kind === 'hc-black';
+          var background = dark ? '#1e1e1e' : '#ffffff';
+          document.documentElement.style.background = background;
+          document.body.style.background = background;
+          if (document.getElementById('fallback')) {
+            document.getElementById('fallback').style.color = dark ? '#ff99a4' : '#b00';
+          }
+        },
         registerSnippets: function (json) {
           var groups = JSON.parse(json);
           groups.forEach(function (group) {

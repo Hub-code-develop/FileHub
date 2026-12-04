@@ -30,7 +30,7 @@
       <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <Button Content="{x:Static loc:Strings.CodeOpenFile}" Click="OnOpenFileClick" Padding="10,4" />
         <Button Content="{x:Static loc:Strings.CodeSave}" Command="{Binding SaveCommand}"
-                ToolTip.Tip="Ctrl+S" Padding="10,4" />
+                ToolTip.Tip="{x:Static loc:Strings.CodeSaveHint}" Padding="10,4" />
         <TextBlock Text="{Binding LanguageLabel}" Margin="8,0,0,0" VerticalAlignment="Center"
                    Opacity="0.75" FontSize="12" />
         <TextBlock Text="*" IsVisible="{Binding IsDirty}" Foreground="#D13438"

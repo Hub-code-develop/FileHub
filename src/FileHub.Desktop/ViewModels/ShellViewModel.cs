@@ -413,7 +413,20 @@ public sealed class ShellViewModel : ViewModelBase
             _ = ConfirmCloseDocumentAsync();
             return;
         }
+        // Same for the editor: closing the page threw the buffer away without a word.
+        if (IsCodePageOpen && CodeEditor.HasFile && CodeEditor.IsDirty)
+        {
+            _ = ConfirmCloseCodeAsync();
+            return;
+        }
         WorkspacePage = WorkspacePageKind.Files;
+    }
+
+    private async Task ConfirmCloseCodeAsync()
+    {
+        var discard = await CreateUiServices().ConfirmAsync(
+            Loc.T("CodeUnsavedTitle"), Loc.T("CodeUnsavedClose")).ConfigureAwait(true);
+        if (discard) WorkspacePage = WorkspacePageKind.Files;
     }
 
     private async Task ConfirmCloseDocumentAsync()
@@ -785,6 +798,12 @@ public sealed class ShellViewModel : ViewModelBase
         CopyTextAsync = text => WithWindow(
             w => new DialogService(w).CopyTextAsync(text),
             Task.CompletedTask),
+        PublishFilesAsync = paths => WithWindow(
+            w => SystemClipboard.PublishAsync(w.Clipboard, w.StorageProvider, paths),
+            Task.CompletedTask),
+        ReadClipboardFilesAsync = () => WithWindow(
+            w => SystemClipboard.ReadPathsAsync(w.Clipboard),
+            Task.FromResult<string[]>([])),
         Reveal = PlatformService.Reveal,
         SetTheme = mode => (Application.Current as App)?.SetTheme(mode),
         SelectAll = () => CurrentWindow()?.SelectAllEntries()

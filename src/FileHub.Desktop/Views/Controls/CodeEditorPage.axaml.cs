@@ -30,7 +30,22 @@ public partial class CodeEditorPage : UserControl
         EditorView.NavigationCompleted += OnNavigationCompleted;
         Loaded += OnLoaded;
 
+        // The page lives for the lifetime of the window, so this subscription does too.
+        if (Avalonia.Application.Current is { } app)
+            app.ActualThemeVariantChanged += (_, _) => PushColorScheme();
+
         KeyDown += OnKeyDown;
+    }
+
+    /// <summary>
+    /// Keeps Monaco on the same light/dark side as the rest of the window. Without this the
+    /// editor stayed white in dark mode, because the page never called useBuiltInTheme.
+    /// </summary>
+    private void PushColorScheme()
+    {
+        if (!_vm.EngineReady || !_vm.UsesBuiltInTheme) return;
+        var dark = Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        RunScript($"window.fileHub.useBuiltInTheme('{(dark ? "vs-dark" : "vs")}')");
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
@@ -44,7 +59,11 @@ public partial class CodeEditorPage : UserControl
     private void OnNavigationCompleted(object? sender, Avalonia.Controls.WebViewNavigationCompletedEventArgs e)
     {
         EngineHint.IsVisible = false;
-        if (e.IsSuccess) _vm.MarkEngineReady();
+        if (e.IsSuccess)
+        {
+            _vm.MarkEngineReady();
+            PushColorScheme();
+        }
         else _vm.HandleMessage("{\"type\":\"engine\",\"message\":\"Editor engine failed to load\"}");
     }
 
@@ -99,7 +118,9 @@ public partial class CodeEditorPage : UserControl
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.S || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (e.Key != Key.S) return;
+        // Command on macOS, Control elsewhere; the window level handler uses the same rule.
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) && !e.KeyModifiers.HasFlag(KeyModifiers.Meta)) return;
         e.Handled = true;
         if (_vm.SaveCommand.CanExecute(null)) _vm.SaveCommand.Execute(null);
     }

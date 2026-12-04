@@ -522,6 +522,9 @@ public static class Loc
         ["CodeEngineLoading"] = new[] { "Loading editor engine...", "正在加载编辑器引擎..." },
         ["CodeNoFile"] = new[] { "Open a code file from the file list to start editing", "从文件列表打开代码文件即可编辑" },
         ["CodeCloseHint"] = new[] { "Close editor", "关闭编辑器" },
+        ["CodeSaveHint"] = new[] { "Save (⌘S / Ctrl+S)", "保存（⌘S / Ctrl+S）" },
+        ["CodeUnsavedTitle"] = new[] { "Unsaved changes", "未保存的修改" },
+        ["CodeUnsavedClose"] = new[] { "This file has unsaved changes. Close the editor and lose them?", "这个文件有未保存的修改，关闭编辑器会丢失这些修改。继续？" },
         ["ExtTitle"] = new[] { "VS Code extensions", "VS Code 扩展" },
         ["ExtSearchPlaceholder"] = new[] { "Search installed extensions...", "搜索已安装扩展..." },
         ["ExtCount"] = new[] { "{0} installed, {1} enabled", "共 {0} 个，已启用 {1} 个" },
@@ -1231,6 +1234,7 @@ public static class Strings
     public static string CodeEngineLoading => Loc.T("CodeEngineLoading");
     public static string CodeNoFile => Loc.T("CodeNoFile");
     public static string CodeCloseHint => Loc.T("CodeCloseHint");
+    public static string CodeSaveHint => Loc.T("CodeSaveHint");
     public static string ExtTitle => Loc.T("ExtTitle");
     public static string ExtSearchPlaceholder => Loc.T("ExtSearchPlaceholder");
     public static string ExtEnable => Loc.T("ExtEnable");

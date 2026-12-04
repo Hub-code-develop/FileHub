@@ -95,6 +95,13 @@ public sealed class CodeEditorViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// True while Monaco is on one of its own themes, which is the case whenever no extension
+    /// theme is picked. The page uses this to keep the editor in step with light/dark mode.
+    /// </summary>
+    public bool UsesBuiltInTheme =>
+        string.IsNullOrWhiteSpace(SelectedTheme) || SelectedTheme == Loc.T("CodeThemeDefault");
+
     /// <summary>Payload kept for the moment the WebView finishes loading.</summary>
     public string? PendingPayload { get; private set; }
     public string? PendingTheme { get; private set; }
@@ -225,6 +232,11 @@ public sealed class CodeEditorViewModel : ViewModelBase
                     if (root.TryGetProperty("language", out var lang)) Language = lang.GetString() ?? "plaintext";
                     return true;
                 case "ready":
+                    return true;
+                case "save":
+                    // Ctrl/Cmd+S pressed inside the WebView. The page asks Monaco for the text and
+                    // writes it; nothing here touches it directly.
+                    if (HasFile) SaveRequested?.Invoke();
                     return true;
                 default:
                     return false;

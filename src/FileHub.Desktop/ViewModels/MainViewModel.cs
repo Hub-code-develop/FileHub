@@ -21,6 +21,13 @@ public sealed class UiServices
     public Func<string, string, Task<bool>> ConfirmAsync { get; init; } = (_, _) => Task.FromResult(false);
     public Func<string, string, Task> ShowInfoAsync { get; init; } = (_, _) => Task.CompletedTask;
     public Func<string, Task> CopyTextAsync { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>Publishes file URLs to the OS clipboard so other apps can paste them.</summary>
+    public Func<IReadOnlyList<string>, Task> PublishFilesAsync { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>File paths currently on the OS clipboard, if any.</summary>
+    public Func<Task<string[]>> ReadClipboardFilesAsync { get; init; } = () => Task.FromResult<string[]>([]);
+
     public Action<string> Reveal { get; init; } = _ => { };
     public Action<string> SetTheme { get; init; } = _ => { };
     public Action SelectAll { get; init; } = () => { };
@@ -29,7 +36,10 @@ public sealed class UiServices
 public sealed class MainViewModel : ViewModelBase
 {
     private readonly UiServices _ui;
-    private readonly FileClipboard _clipboard = new();
+    private readonly FileClipboard _clipboard = FileClipboard.Shared;
+
+    /// <summary>Identity of the file set we last published to the OS clipboard.</summary>
+    private string _publishedSignature = string.Empty;
     private readonly List<string> _back = [];
     private readonly List<string> _forward = [];
     private readonly DirectoryWatcherService _watcher;
@@ -881,24 +891,45 @@ public sealed class MainViewModel : ViewModelBase
     private void CopyOrCut(ClipboardOperation operation)
     {
         if (SelectedEntries.Count == 0) return;
-        _clipboard.Set(operation, SelectedEntries.Select(x => x.FullPath), CurrentPath);
+        var paths = SelectedEntries.Select(x => x.FullPath).ToArray();
+        _clipboard.Set(operation, paths, CurrentPath);
+
+        // Also publish to the OS clipboard, otherwise copying in FileHub and pasting in Finder
+        // did nothing at all.
+        _publishedSignature = Signature(paths);
+        _ = _ui.PublishFilesAsync(paths);
+
         ShowInfo(operation == ClipboardOperation.Copy ? Loc.T("MsgCopied") : Loc.T("MsgCut"),
             Loc.F("MsgClipboardHint", SelectedEntries.Count),
             FAInfoBarSeverity.Informational);
     }
 
+    /// <summary>
+    /// Stable identity for "the set of files we last put on the clipboard". Used to tell our own
+    /// entry apart from something the user copied in another app.
+    /// </summary>
+    private static string Signature(IEnumerable<string> paths)
+        => string.Join('\u0000', paths.OrderBy(p => p, StringComparer.Ordinal));
+
     private async Task PasteAsync()
     {
-        if (!_clipboard.HasContent) return;
-        var operation = _clipboard.Operation;
-        var paths = _clipboard.Paths.ToArray();
+        // Something copied elsewhere wins over a stale in-app selection: copy in Finder, come
+        // back, Ctrl+V, and the old FileHub files must not come back.
+        var external = await _ui.ReadClipboardFilesAsync();
+        var useExternal = external.Length > 0 && Signature(external) != _publishedSignature;
+
+        if (!useExternal && !_clipboard.HasContent) return;
+
+        var operation = useExternal ? ClipboardOperation.Copy : _clipboard.Operation;
+        var paths = useExternal ? external : _clipboard.Paths.ToArray();
         IsLoading = true;
         try
         {
             var result = operation == ClipboardOperation.Copy
                 ? await FileSystemService.CopyIntoAsync(paths, CurrentPath)
                 : await FileSystemService.MoveIntoAsync(paths, CurrentPath);
-            _clipboard.Clear();
+            // Only a real cut is consumed; a copy stays available for the next folder.
+            if (!useExternal && operation == ClipboardOperation.Cut) _clipboard.Clear();
             await LoadAsync();
             if (result.Errors.Count > 0)
             {
